@@ -1,0 +1,6 @@
+[submodule "toolchain_gcc_t-head_linux_x86_64"]
+	path = lib/toolchain_gcc_t-head_linux_x86_64
+	url = https://github.com/bouffalolab/toolchain_gcc_t-head_linux.git
+[submodule "toolchain_gcc_t-head_windows_x86_64"]
+	path = lib/toolchain_gcc_t-head_windows_x86_64
+	url = https://github.com/bouffalolab/toolchain_gcc_t-head_windows.git

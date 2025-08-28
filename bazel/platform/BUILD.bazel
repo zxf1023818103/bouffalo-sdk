@@ -1,0 +1,17 @@
+package(default_visibility = ["//visibility:public"])
+
+platform(
+    name = "bl602",
+    constraint_values = [
+        "@bouffalo-sdk//bazel/constraint:bl602",
+        "@platforms//cpu:riscv32",
+    ],
+)
+
+platform(
+    name = "bl616",
+    constraint_values = [
+        "@bouffalo-sdk//bazel/constraint:bl616",
+        "@platforms//cpu:riscv32",
+    ],
+)

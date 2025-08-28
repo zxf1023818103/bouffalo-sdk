@@ -1,0 +1,31 @@
+load("//bazel/util:label_flag_matches.bzl", "label_flag_matches")
+
+package(default_visibility = ["//visibility:public"])
+
+# This constraint represents the dimension that guides the Bouffalo SDK build. This
+# constraint will only ever enumerate specific MCUs (and the host), and does NOT
+# cover the differences from board-to-board.
+constraint_setting(
+    name = "sdk_target",
+    default_constraint_value = "host",
+)
+
+# This constraint value is used to guide the host build.
+constraint_value(
+    name = "host",
+    constraint_setting = ":sdk_target",
+)
+
+# This constraint value is used to guide parts of the build that are specific
+# to the bl602.
+constraint_value(
+    name = "bl602",
+    constraint_setting = ":sdk_target",
+)
+
+# This constraint value is used to guide parts of the build that are specific
+# to the bl616.
+constraint_value(
+    name = "bl616",
+    constraint_setting = ":sdk_target",
+)

@@ -1,0 +1,220 @@
+load("@rules_cc//cc/toolchains:args.bzl", "cc_args")
+load("@rules_cc//cc/toolchains:args_list.bzl", "cc_args_list")
+load("@rules_cc//cc/toolchains:feature.bzl", "cc_feature")
+load("@rules_cc//cc/toolchains:toolchain.bzl", "cc_toolchain")
+load("configurable_feature.bzl", "configurable_toolchain_feature")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_args(
+    name = "e24",
+    actions = [
+        "@rules_cc//cc/toolchains/actions:compile_actions",
+    ],
+    args = [
+        "-march=rv32imafc",
+        "-mabi=ilp32f",
+        "-DCONFIG_IRQ_NUM=80",
+    ],
+)
+
+cc_args(
+    name = "e907",
+    actions = [
+        "@rules_cc//cc/toolchains/actions:compile_actions",
+    ],
+    args = [
+        "-march=rv32imafcpzpsfoperand_xtheade",
+        "-mabi=ilp32f",
+        "-mtune=e907",
+        "-DCONFIG_IRQ_NUM=80",
+    ],
+)
+
+# :no_canonical_system_headers and :no_canonical_prefixes both prevent built-in
+# compiler include directories from resolving to absolute paths. Prefer to use
+# :bazel_no_absolute_paths, since it correctly guides based on the current
+# compiler type.
+cc_args(
+    name = "no_canonical_system_headers",
+    actions = ["@rules_cc//cc/toolchains/actions:compile_actions"],
+    args = ["-fno-canonical-system-headers"],
+)
+
+cc_args(
+    name = "no_canonical_prefixes",
+    actions = ["@rules_cc//cc/toolchains/actions:compile_actions"],
+    args = ["-no-canonical-prefixes"],
+)
+
+cc_args_list(
+    name = "bazel_no_absolute_paths",
+    args = [":no_canonical_system_headers"] + [":no_canonical_prefixes"],
+)
+
+cc_args(
+    name = "debug_args",
+    actions = [
+        "@rules_cc//cc/toolchains/actions:compile_actions",
+        "@rules_cc//cc/toolchains/actions:link_actions",
+    ],
+    args = [
+        "-Og",
+        "-g3",
+    ],
+)
+
+cc_args(
+    name = "opt_args",
+    actions = [
+        "@rules_cc//cc/toolchains/actions:compile_actions",
+        "@rules_cc//cc/toolchains/actions:link_actions",
+    ],
+    args = [
+        "-O2",
+        "-DNDEBUG",
+    ],
+)
+
+cc_args(
+    name = "fastbuild_args",
+    actions = [
+        "@rules_cc//cc/toolchains/actions:compile_actions",
+        "@rules_cc//cc/toolchains/actions:link_actions",
+    ],
+    # The conditions default are kept as nothing here, The bazel docs default are -gmlt -Wl,-S.
+    args = [],
+)
+
+configurable_toolchain_feature(
+    name = "gc_sections",
+    copts = [
+        "-ffunction-sections",
+        "-fdata-sections",
+    ],
+    linkopts = ["-Wl,--gc-sections"],
+)
+
+configurable_toolchain_feature(
+    name = "cxx_no_exceptions",
+    cxxopts = [
+        "-fno-exceptions",
+        "-fno-unwind-tables",
+    ],
+)
+
+configurable_toolchain_feature(
+    name = "cxx_no_rtti",
+    cxxopts = ["-fno-rtti"],
+)
+
+configurable_toolchain_feature(
+    name = "cxx_no_cxa_atexit",
+    cxxopts = ["-fno-use-cxa-atexit"],
+)
+
+configurable_toolchain_feature(
+    name = "override_max_page_size",
+    linkopts = ["-Wl,-z,max-page-size=4096"],
+)
+
+cc_feature(
+    name = "dbg",
+    args = [":debug_args"],
+    overrides = "@rules_cc//cc/toolchains/features:dbg",
+)
+
+cc_feature(
+    name = "opt",
+    args = [":opt_args"],
+    overrides = "@rules_cc//cc/toolchains/features:opt",
+)
+
+cc_feature(
+    name = "fastbuild",
+    args = [":fastbuild_args"],
+    overrides = "@rules_cc//cc/toolchains/features:fastbuild",
+)
+
+HOSTS = (
+    ("linux", "x86_64"),
+    ("windows", "x86_64"),
+)
+
+_HOST_OS_CONSTRAINTS = {
+    "linux": "@platforms//os:linux",
+    "windows": "@platforms//os:windows",
+}
+
+_HOST_CPU_CONSTRAINTS = {
+    "x86_64": "@platforms//cpu:x86_64",
+}
+
+[cc_toolchain(
+    name = "toolchain_gcc_t-head_{}_{}".format(host_os, host_cpu),
+    tool_map = "@arm_gcc_{}-{}//:all_tools".format(host_os, host_cpu),
+    args = select({
+        "//bazel/constraint:bl602": [":e24"],
+        "//bazel/constraint:bl616": [":e903"],
+        "//conditions:default": [],
+    }) + [
+        ":bazel_no_absolute_paths",
+    ],
+    exec_compatible_with = [
+        _HOST_CPU_CONSTRAINTS[host_cpu],
+        _HOST_OS_CONSTRAINTS[host_os],
+    ],
+    tags = ["manual"],  # Don't try to build this in wildcard builds.
+    known_features = [
+        "@rules_cc//cc/toolchains/args:experimental_replace_legacy_action_config_features",
+        "@bouffalo-sdk//bazel/toolchain:dbg",
+        "@bouffalo-sdk//bazel/toolchain:opt",
+        "@bouffalo-sdk//bazel/toolchain:fastbuild",
+        "@bouffalo-sdk//bazel/toolchain:gc_sections",
+        "@bouffalo-sdk//bazel/toolchain:cxx_no_exceptions",
+        "@bouffalo-sdk//bazel/toolchain:cxx_no_rtti",
+        "@bouffalo-sdk//bazel/toolchain:cxx_no_cxa_atexit",
+        "@bouffalo-sdk//bazel/toolchain:override_max_page_size",
+    ],
+    enabled_features = [
+        "@rules_cc//cc/toolchains/args:experimental_replace_legacy_action_config_features",
+        "@bouffalo-sdk//bazel/toolchain:dbg",
+        "@bouffalo-sdk//bazel/toolchain:opt",
+        "@bouffalo-sdk//bazel/toolchain:fastbuild",
+        "@bouffalo-sdk//bazel/toolchain:gc_sections",
+        "@bouffalo-sdk//bazel/toolchain:cxx_no_exceptions",
+        "@bouffalo-sdk//bazel/toolchain:cxx_no_rtti",
+        "@bouffalo-sdk//bazel/toolchain:cxx_no_cxa_atexit",
+        "@bouffalo-sdk//bazel/toolchain:override_max_page_size",
+    ],
+) for host_os, host_cpu in HOSTS]
+
+[toolchain(
+    name = "{}-{}-bl602".format(host_os, host_cpu),
+    exec_compatible_with = [
+        _HOST_CPU_CONSTRAINTS[host_cpu],
+        _HOST_OS_CONSTRAINTS[host_os],
+    ],
+    target_compatible_with = [
+        "@bouffalo-sdk//bazel/constraint:bl602",
+    ],
+    toolchain = [
+        ":toolchain_gcc_t-head_{}_{}".format(host_os, host_cpu),
+    ],
+    toolchain_type = "@bazel_tools//tools/cpp:toolchain_type",
+) for host_os, host_cpu in HOSTS]
+
+[toolchain(
+    name = "{}-{}-bl616".format(host_os, host_cpu),
+    exec_compatible_with = [
+        _HOST_CPU_CONSTRAINTS[host_cpu],
+        _HOST_OS_CONSTRAINTS[host_os],
+    ],
+    target_compatible_with = [
+        "@bouffalo-sdk//bazel/constraint:bl616",
+    ],
+    toolchain = [
+        ":toolchain_gcc_t-head_{}_{}".format(host_os, host_cpu),
+    ],
+    toolchain_type = "@bazel_tools//tools/cpp:toolchain_type",
+) for host_os, host_cpu in HOSTS]
